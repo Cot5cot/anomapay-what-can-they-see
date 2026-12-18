@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What Can They See? — AnomaPay Privacy Receipt Simulator</title>
+<meta name="description" content="An educational, mobile-first simulator of AnomaPay privacy boundaries. No wallet, no login, no real funds.">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121922; --panel2:#182231; --line:#263448;
+    --text:#eef4fb; --muted:#9db2c8; --accent:#f0b90b; --accent2:#3ddc97;
+    --danger:#ff7a7a; --paper:#f7f2e7; --ink:#1c2430; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#1d2c42 0,var(--bg) 55%);color:var(--text);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 56px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0 18px}
+  .brand{font-weight:800;letter-spacing:.02em}
+  .brand span{color:var(--accent)}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .lang button{background:transparent;color:var(--muted);border:0;padding:8px 14px;font-weight:700;cursor:pointer}
+  .lang button.active{background:var(--accent);color:#141414}
+  h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.05;margin:.2em 0 .25em}
+  h1 .q{color:var(--accent)}
+  .lede{font-size:1.12rem;color:var(--muted);max-width:36em}
+  .badge{display:inline-block;border:1px solid var(--accent2);color:var(--accent2);border-radius:999px;
+         padding:4px 12px;font-size:.85rem;font-weight:700;margin-bottom:10px}
+  .cta{display:inline-block;background:var(--accent);color:#141414;font-weight:800;border:0;border-radius:999px;
+       padding:14px 26px;font-size:1rem;cursor:pointer;text-decoration:none;margin-top:14px}
+  section{margin-top:44px}
+  h2{font-size:1.5rem;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 16px;max-width:38em}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:640px){.modes{grid-template-columns:1fr}}
+  .mode{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
+        cursor:pointer;text-align:left;color:var(--text);font:inherit;width:100%}
+  .mode b{display:block;font-size:1.05rem;margin-bottom:4px}
+  .mode small{color:var(--muted)}
+  .mode.active{border-color:var(--accent);background:var(--panel2);box-shadow:0 0 0 1px var(--accent) inset}
+  .stage{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;align-items:start}
+  @media(max-width:720px){.stage{grid-template-columns:1fr}}
+  .receipt{background:var(--paper);color:var(--ink);border-radius:6px;padding:22px 20px 16px;
+           font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+           box-shadow:0 18px 40px rgba(0,0,0,.45);position:relative}
+  .receipt::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;
+    background:linear-gradient(-45deg,transparent 6px,var(--paper) 0) 0 0/12px 12px repeat-x,
+               linear-gradient(45deg,transparent 6px,var(--paper) 0) 6px 0/12px 12px repeat-x}
+  .receipt h3{margin:0 0 2px;text-align:center;letter-spacing:.14em;font-size:.95rem}
+  .receipt .meta{text-align:center;color:#5b6572;font-size:.8rem;border-bottom:1px dashed #b9b0a0;padding-bottom:10px}
+  .row{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-bottom:1px dotted #cfc6b4;
+       padding:12px 4px;font:inherit;font-size:.92rem;cursor:pointer;text-align:left;color:var(--ink)}
+  .row:hover,.row.sel{background:#efe6d2}
+  .row .k{color:#5b6572}
+  .row .v{font-weight:700;text-align:right;word-break:break-all}
+  .row .v.hidden-v{color:#8a6d00}
+  .tap-hint{text-align:center;color:#5b6572;font-size:.78rem;padding-top:10px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .panel h3{margin:0 0 4px;font-size:1.15rem}
+  .panel .why{color:var(--muted);margin:0 0 14px}
+  .viewer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .pill{font-size:.78rem;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .pill.vis{background:rgba(255,122,122,.16);color:var(--danger);border:1px solid var(--danger)}
+  .pill.hid{background:rgba(61,220,151,.14);color:var(--accent2);border:1px solid var(--accent2)}
+  .pill.part{background:rgba(240,185,11,.14);color:var(--accent);border:1px solid var(--accent)}
+  .truth{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.truth{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h3{margin:0 0 6px}
+  .card p{color:var(--muted);margin:0}
+  .card.warn{border-color:var(--accent)}
+  .check{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);
+         border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer}
+  .check input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent2)}
+  .check small{display:block;color:var(--muted)}
+  .progress{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden;margin:14px 0 6px}
+  .progress i{display:block;height:100%;width:0;background:var(--accent2);transition:width .3s}
+  .quiz-q{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:12px}
+  .quiz-q p{margin:0 0 12px;font-weight:700}
+  .opt{display:block;width:100%;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+       border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font:inherit}
+  .opt.correct{border-color:var(--accent2);background:rgba(61,220,151,.12)}
+  .opt.wrong{border-color:var(--danger);background:rgba(255,122,122,.10)}
+  .opt:disabled{cursor:default;opacity:.92}
+  .score{font-size:1.15rem;font-weight:800}
+  footer{margin-top:52px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.9rem}
+  footer a{color:var(--accent)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">WHAT CAN THEY <span>SEE?</span></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="btn-en" class="active" type="button">EN</button>
+      <button id="btn-id" type="button">ID</button>
+    </div>
+  </header>
+
+  <span class="badge" data-i18n="badge">Educational simulator · No wallet · No real funds</span>
+  <h1><span data-i18n="h1a">Privacy is not magic.</span><br><span class="q" data-i18n="h1b">It has edges.</span></h1>
+  <p class="lede" data-i18n="lede">One example payment — 50 USDT from Rani to Budi — shown three ways. Tap each line of the receipt and see exactly who can see what, including the parts privacy does <em>not</em> hide.</p>
+  <a class="cta" href="#sim" data-i18n="cta">Start the simulation</a>
+
+  <section id="sim">
+    <h2 data-i18n="s1t">1 · Pick a mode</h2>
+    <p class="sub" data-i18n="s1s">The same payment, three different levels of exposure. Switch modes and watch the receipt change.</p>
+    <div class="modes" id="modes"></div>
+
+    <div class="stage">
+      <div class="receipt" aria-label="Payment receipt">
+        <h3 data-i18n="receipt">PAYMENT RECEIPT</h3>
+        <div class="meta" id="receipt-meta"></div>
+        <div id="rows"></div>
+        <div class="tap-hint" data-i18n="tap">Tap a line to inspect who can see it ↓</div>
+      </div>
+      <div class="panel" id="panel" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="s2t">2 · What privacy does NOT hide</h2>
+    <p class="sub" data-i18n="s2s">This is the part most privacy marketing skips. AnomaPay's own documentation states both limits plainly — knowing them is what keeps you safe.</p>
+    <div class="truth">
+      <div class="card warn">
+        <h3 data-i18n="t1t">⚠ The edges are visible</h3>
+        <p data-i18n="t1p">When you shield or unshield, the deposit / withdrawal address is visible on-chain — including addresses interacting with the forwarder contracts via Permit2. Privacy protects the transfer inside, not the doorway.</p>
+      </div>
+      <div class="card warn">
+        <h3 data-i18n="t2t">⚠ The proving service sees metadata</h3>
+        <p data-i18n="t2p">Proving and Transaction services receive witness data to generate proofs and see transaction metadata while processing. They cannot steal funds — your private key never leaves your system — and they only see the witness data sent to them, not all your notes.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="s3t">3 · Before you shield: a 30-second checklist</h2>
+    <p class="sub" data-i18n="s3s">Written for first-time users in Indonesia, where most losses come from fake links and fake admins — not from broken cryptography.</p>
+    <div id="checks"></div>
+    <div class="progress"><i id="bar"></i></div>
+    <div id="check-msg" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="s4t">4 · Quick check — 3 questions</h2>
+    <p class="sub" data-i18n="s4s">If you can answer these, you understand AnomaPay privacy better than most people shouting about it.</p>
+    <div id="quiz"></div>
+    <p class="score" id="score" aria-live="polite"></p>
+    <button class="cta" id="share" type="button" data-i18n="share">Share my result</button>
+  </section>
+
+  <footer>
+    <p data-i18n="foot1">Built for the BNB Chain Privacy Hackathon — AnomaPay track (“privacy education or onboarding”). Educational simulator only: no wallet connection, no login, no real funds, no transactions.</p>
+    <p><span data-i18n="foot2">Privacy claims follow the official documentation:</span>
+       <a href="https://docs.anoma.net/anoma-pay-privacy-guarantees" target="_blank" rel="noopener">docs.anoma.net/anoma-pay-privacy-guarantees</a>
+       <span data-i18n="foot3">(last updated 2 Apr 2026).</span></p>
+    <p data-i18n="foot4">By Randy A. Syahril (@Cot5Cot) — QA tester &amp; community moderator, Indonesia. I work from my phone; this page is mobile-first on purpose.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const T = {
+  en: {
+    badge:"Educational simulator · No wallet · No real funds",
+    h1a:"Privacy is not magic.", h1b:"It has edges.",
+    lede:"One example payment — 50 USDT from Rani to Budi — shown three ways. Tap each line of the receipt and see exactly who can see what, including the parts privacy does not hide.",
+    cta:"Start the simulation",
+    s1t:"1 · Pick a mode", s1s:"The same payment, three different levels of exposure. Switch modes and watch the receipt change.",
+    receipt:"PAYMENT RECEIPT", tap:"Tap a line to inspect who can see it ↓",
+    s2t:"2 · What privacy does NOT hide",
+    s2s:"This is the part most privacy marketing skips. AnomaPay's own documentation states both limits plainly — knowing them is what keeps you safe.",
+    t1t:"⚠ The edges are visible",
+    t1p:"When you shield or unshield, the deposit / withdrawal address is visible on-chain — including addresses interacting with the forwarder contracts via Permit2. Privacy protects the transfer inside, not the doorway.",
+    t2t:"⚠ The proving service sees metadata",
+    t2p:"Proving and Transaction services receive witness data to generate proofs and see transaction metadata while processing. They cannot steal funds — your private key never leaves your system — and they only see the witness data sent to them, not all your notes.",
+    s3t:"3 · Before you shield: a 30-second checklist",
+    s3s:"Written for first-time users in Indonesia, where most losses come from fake links and fake admins — not from broken cryptography.",
+    s4t:"4 · Quick check — 3 questions",
+    s4s:"If you can answer these, you understand AnomaPay privacy better than most people shouting about it.",
+    share:"Share my result",
+    foot1:"Built for the BNB Chain Privacy Hackathon — AnomaPay track (“privacy education or onboarding”). Educational simulator only: no wallet connection, no login, no real funds, no transactions.",
+    foot2:"Privacy claims follow the official documentation:", foot3:"(last updated 2 Apr 2026).",
+    foot4:"By Randy A. Syahril (@Cot5Cot) — QA tester & community moderator, Indonesia. I work from my phone; this page is mobile-first on purpose.",
+    who:"Who can see this?", vis:"Visible", hid:"Hidden", part:"Partly",
+    pub:"Public on-chain observer", recv:"Receiver (Budi)", svc:"Proving / Transaction service",
+    checkDone:"All four done. That habit protects you more than any single feature. ✅",
+    checkLeft:n=>n+" of 4 done — keep going.",
+    score:(s,t)=>"Score: "+s+" / "+t+(s===t?" — you know where the edges are. 🎉":" — scroll back to section 2 and try again."),
+    copied:"Result copied — paste it anywhere to share.",
+    shareText:s=>"I scored "+s+"/3 on “What Can They See?” — a simulator of AnomaPay privacy boundaries. Privacy is not magic. It has edges."
+  },
+  id: {
+    badge:"Simulator edukasi · Tanpa wallet · Tanpa dana asli",
+    h1a:"Privasi bukan sihir.", h1b:"Ada batasnya.",
+    lede:"Satu pembayaran contoh — 50 USDT dari Rani ke Budi — ditampilkan tiga cara. Ketuk tiap baris struknya dan lihat persis siapa yang bisa melihat apa, termasuk bagian yang TIDAK disembunyikan privasi.",
+    cta:"Mulai simulasi",
+    s1t:"1 · Pilih mode", s1s:"Pembayaran yang sama, tiga tingkat keterbukaan berbeda. Ganti mode dan perhatikan struknya berubah.",
+    receipt:"STRUK PEMBAYARAN", tap:"Ketuk baris untuk memeriksa siapa yang bisa melihatnya ↓",
+    s2t:"2 · Yang TIDAK disembunyikan privasi",
+    s2s:"Bagian ini yang paling sering dilewati marketing privasi. Dokumentasi resmi AnomaPay menyatakan kedua batas ini terang-terangan — memahaminya yang membuatmu aman.",
+    t1t:"⚠ Tepinya tetap terlihat",
+    t1p:"Saat shield atau unshield, alamat deposit / withdrawal terlihat on-chain — termasuk alamat yang berinteraksi dengan forwarder contract via Permit2. Privasi melindungi transfer di dalam, bukan pintunya.",
+    t2t:"⚠ Proving service melihat metadata",
+    t2p:"Proving dan Transaction service menerima witness data untuk membuat proof dan melihat metadata transaksi selama pemrosesan. Mereka tidak bisa mencuri dana — private key tidak pernah meninggalkan sistemmu — dan hanya melihat witness data yang dikirim ke mereka, bukan semua notes-mu.",
+    s3t:"3 · Sebelum shield: checklist 30 detik",
+    s3s:"Ditulis untuk pengguna pemula di Indonesia, tempat kebanyakan kerugian datang dari link palsu dan admin palsu — bukan dari kriptografi yang rusak.",
+    s4t:"4 · Cek cepat — 3 soal",
+    s4s:"Kalau kamu bisa menjawab ini, pemahaman privasi AnomaPay-mu lebih baik dari kebanyakan orang yang berteriak soal itu.",
+    share:"Bagikan hasilku",
+    foot1:"Dibuat untuk BNB Chain Privacy Hackathon — track AnomaPay (“privacy education or onboarding”). Simulator edukasi saja: tanpa koneksi wallet, tanpa login, tanpa dana asli, tanpa transaksi.",
+    foot2:"Klaim privasi mengikuti dokumentasi resmi:", foot3:"(terakhir diperbarui 2 Apr 2026).",
+    foot4:"Oleh Randy A. Syahril (@Cot5Cot) — QA tester & moderator komunitas, Indonesia. Saya bekerja dari HP; halaman ini mobile-first dengan sengaja.",
+    who:"Siapa yang bisa melihat ini?", vis:"Terlihat", hid:"Tersembunyi", part:"Sebagian",
+    pub:"Pengamat publik on-chain", recv:"Penerima (Budi)", svc:"Proving / Transaction service",
+    checkDone:"Empat-empatnya beres. Kebiasaan itu melindungimu lebih dari fitur mana pun. ✅",
+    checkLeft:n=>n+" dari 4 beres — lanjutkan.",
+    score:(s,t)=>"Skor: "+s+" / "+t+(s===t?" — kamu tahu di mana batasnya. 🎉":" — gulir lagi ke bagian 2 lalu coba lagi."),
+    copied:"Hasil disalin — tempel di mana saja untuk membagikan.",
+    shareText:s=>"Skor saya "+s+"/3 di “What Can They See?” — simulator batas privasi AnomaPay. Privasi bukan sihir. Ada batasnya."
+  }
+};
+
+const MODES = {
+  transparent:{
+    name:{en:"Transparent",id:"Transparan"},
+    desc:{en:"A normal public transfer. Everything is on display.",id:"Transfer publik biasa. Semuanya terpampang."},
+    meta:{en:"Mode: Transparent · example data",id:"Mode: Transparan · data contoh"},
+    rows:{
+      sender:{k:{en:"Sender",id:"Pengirim"},v:"rani.eth",state:"vis",
+        why:{en:"On a public chain, the sending address is part of the transaction record anyone can open.",
+             id:"Di chain publik, alamat pengirim adalah bagian catatan transaksi yang bisa dibuka siapa pun."},
+        see:{pub:"vis",recv:"vis",svc:"hid"}},
+      amount:{k:{en:"Amount",id:"Jumlah"},v:"50 USDT",state:"vis",
+        why:{en:"The amount is written in plain form. Anyone watching the address knows exactly what moved.",
+             id:"Jumlahnya tertulis apa adanya. Siapa pun yang memantau alamat itu tahu persis berapa yang berpindah."},
+        see:{pub:"vis",recv:"vis",svc:"hid"}},
+      receiver:{k:{en:"Receiver",id:"Penerima"},v:"budi.eth",state:"vis",
+        why:{en:"The receiving address is public too — and now linked to the sender and the amount, forever.",
+             id:"Alamat penerima juga publik — dan kini terhubung ke pengirim dan jumlahnya, selamanya."},
+        see:{pub:"vis",recv:"vis",svc:"hid"}},
+      edge:{k:{en:"Deposit / withdrawal",id:"Deposit / withdrawal"},v:{en:"— not used —",id:"— tidak dipakai —"},state:"part",
+        why:{en:"No shielding happens in this mode, so there is no doorway. There is also no privacy at all.",
+             id:"Tidak ada shielding di mode ini, jadi tidak ada pintu. Privasi juga tidak ada sama sekali."},
+        see:{pub:"hid",recv:"hid",svc:"hid"}},
+      service:{k:{en:"Proving service",id:"Proving service"},v:{en:"— not involved —",id:"— tidak terlibat —"},state:"part",
+        why:{en:"No proof is generated for a plain public transfer. Nobody needs metadata — because everything is already public.",
+             id:"Tidak ada proof yang dibuat untuk transfer publik biasa. Tidak ada yang butuh metadata — karena semuanya sudah publik."},
+        see:{pub:"hid",recv:"hid",svc:"hid"}}
+    }
+  },
+  shielded:{
+    name:{en:"Shielded",id:"Shielded (terlindungi)"},
+    desc:{en:"An AnomaPay shielded transfer. The inside stays private.",id:"Transfer shielded AnomaPay. Bagian dalamnya tetap privat."},
+    meta:{en:"Mode: Shielded · example data",id:"Mode: Shielded · data contoh"},
+    rows:{
+      sender:{k:{en:"Sender",id:"Pengirim"},v:{en:"•••••• hidden",id:"•••••• tersembunyi"},state:"hid",
+        why:{en:"The on-chain observer sees the Protocol Adapter interacting with the Transaction Service — not Rani's address. (Official docs)",
+             id:"Pengamat on-chain melihat Protocol Adapter berinteraksi dengan Transaction Service — bukan alamat Rani. (Docs resmi)"},
+        see:{pub:"hid",recv:"hid",svc:"part"}},
+      amount:{k:{en:"Amount",id:"Jumlah"},v:{en:"•••••• encrypted",id:"•••••• terenkripsi"},state:"hid",
+        why:{en:"Values are encrypted within the Anoma Resource Machine state. The public record does not show 50 USDT. (Official docs)",
+             id:"Nilainya terenkripsi di state Anoma Resource Machine. Catatan publik tidak menunjukkan 50 USDT. (Docs resmi)"},
+        see:{pub:"hid",recv:"vis",svc:"part"}},
+      receiver:{k:{en:"Receiver",id:"Penerima"},v:{en:"•••••• hidden",id:"•••••• tersembunyi"},state:"hid",
+        why:{en:"The recipient is known only to the sender. An observer cannot tell Budi received anything. (Official docs)",
+             id:"Penerima hanya diketahui pengirim. Pengamat tidak bisa tahu Budi menerima apa pun. (Docs resmi)"},
+        see:{pub:"hid",recv:"vis",svc:"part"}},
+      edge:{k:{en:"Deposit / withdrawal",id:"Deposit / withdrawal"},v:{en:"not in this step",id:"bukan di langkah ini"},state:"part",
+        why:{en:"This transfer happens inside the shielded system. The visible doorway is shielding/unshielding — try the third mode.",
+             id:"Transfer ini terjadi di dalam sistem shielded. Pintu yang terlihat adalah shielding/unshielding — coba mode ketiga."},
+        see:{pub:"hid",recv:"hid",svc:"hid"}},
+      service:{k:{en:"Proving service",id:"Proving service"},v:{en:"sees metadata",id:"melihat metadata"},state:"part",
+        why:{en:"Proving/Transaction services receive witness data and see metadata while processing — but cannot steal funds, and only see the witness data sent to them. (Official docs)",
+             id:"Proving/Transaction service menerima witness data dan melihat metadata selama pemrosesan — tapi tidak bisa mencuri dana, dan hanya melihat witness data yang dikirim ke mereka. (Docs resmi)"},
+        see:{pub:"hid",recv:"hid",svc:"part"}}
+    }
+  },
+  edge:{
+    name:{en:"Shielding / Unshielding",id:"Shielding / Unshielding"},
+    desc:{en:"Moving funds in or out. This is where the edge shows.",id:"Memindahkan dana masuk atau keluar. Di sinilah tepinya terlihat."},
+    meta:{en:"Mode: Shielding / Unshielding · example data",id:"Mode: Shielding / Unshielding · data contoh"},
+    rows:{
+      sender:{k:{en:"Sender",id:"Pengirim"},v:"rani.eth",state:"vis",
+        why:{en:"At the doorway, Rani's own address interacts on-chain. That interaction is visible — plan for it, don't be surprised by it.",
+             id:"Di pintu masuk, alamat Rani sendiri berinteraksi on-chain. Interaksi itu terlihat — rencanakan, jangan kaget karenanya."},
+        see:{pub:"vis",recv:"hid",svc:"part"}},
+      amount:{k:{en:"Amount",id:"Jumlah"},v:{en:"at the edge",id:"di tepi sistem"},state:"part",
+        why:{en:"Inside the shielded system amounts are encrypted. At the deposit/withdrawal edge, treat the movement as observable and check what your app shows before confirming.",
+             id:"Di dalam sistem shielded jumlah terenkripsi. Di tepi deposit/withdrawal, anggap pergerakannya bisa diamati dan periksa yang ditampilkan aplikasimu sebelum konfirmasi."},
+        see:{pub:"part",recv:"hid",svc:"part"}},
+      receiver:{k:{en:"Receiver",id:"Penerima"},v:{en:"inside: hidden",id:"di dalam: tersembunyi"},state:"hid",
+        why:{en:"Who ultimately receives inside the shielded system stays known only to the sender. The edge shows an address entering — not the final recipient.",
+             id:"Siapa penerima akhir di dalam sistem shielded tetap hanya diketahui pengirim. Tepinya menunjukkan alamat yang masuk — bukan penerima akhirnya."},
+        see:{pub:"hid",recv:"vis",svc:"part"}},
+      edge:{k:{en:"Deposit / withdrawal",id:"Deposit / withdrawal"},v:"rani.eth → forwarder",state:"vis",
+        why:{en:"The initial deposit or final withdrawal address is visible on-chain — specifically addresses interacting with the forwarder contracts via Permit2. (Official docs)",
+             id:"Alamat deposit awal atau withdrawal akhir terlihat on-chain — khususnya alamat yang berinteraksi dengan forwarder contract via Permit2. (Docs resmi)"},
+        see:{pub:"vis",recv:"hid",svc:"part"}},
+      service:{k:{en:"Proving service",id:"Proving service"},v:{en:"sees metadata",id:"melihat metadata"},state:"part",
+        why:{en:"Same rule as inside: witness data is visible to the service during processing; funds cannot be stolen because the private key stays on your system. (Official docs)",
+             id:"Aturan sama seperti di dalam: witness data terlihat layanan selama pemrosesan; dana tidak bisa dicuri karena private key tetap di sistemmu. (Docs resmi)"},
+        see:{pub:"hid",recv:"hid",svc:"part"}}
+    }
+  }
+};
+
+const CHECKS = [
+  {t:{en:"Open the official source yourself",id:"Buka sumber resmi sendiri"},
+   s:{en:"Type the address or use your own bookmark. Never trust a link sent to you.",id:"Ketik alamatnya atau pakai bookmark sendiri. Jangan percaya tautan yang dikirimkan kepadamu."}},
+  {t:{en:"Ignore “admin” DMs",id:"Abaikan DM “admin”"},
+   s:{en:"Real admins do not DM you a special link, a bonus, or a support form asking for your seed phrase. Ever.",id:"Admin asli tidak mengirim tautan khusus, bonus, atau formulir support yang meminta seed phrase. Tidak pernah."}},
+  {t:{en:"Check the destination twice",id:"Periksa tujuan dua kali"},
+   s:{en:"Compare the first and last characters of the address. Clipboard malware swaps addresses silently.",id:"Bandingkan karakter awal dan akhir alamat. Malware clipboard menukar alamat diam-diam."}},
+  {t:{en:"Keep your own proof",id:"Simpan bukti sendiri"},
+   s:{en:"Screenshot the confirmation and save the transaction hash before you close the app.",id:"Screenshot konfirmasinya dan simpan hash transaksi sebelum menutup aplikasi."}}
+];
+
+const QUIZ = [
+  {q:{en:"In a shielded transfer, who knows the recipient?",id:"Dalam shielded transfer, siapa yang tahu penerimanya?"},
+   opts:[{en:"Everyone watching the chain",id:"Semua yang memantau chain"},
+         {en:"Only the sender",id:"Hanya pengirim"},
+         {en:"Anyone with the receipt",id:"Siapa pun yang punya struknya"}],a:1},
+  {q:{en:"What stays visible when you shield or unshield?",id:"Apa yang tetap terlihat saat shield atau unshield?"},
+   opts:[{en:"Nothing at all",id:"Tidak ada sama sekali"},
+         {en:"The deposit / withdrawal address",id:"Alamat deposit / withdrawal"},
+         {en:"Your seed phrase",id:"Seed phrase-mu"}],a:1},
+  {q:{en:"Can the proving service steal your funds?",id:"Bisakah proving service mencuri danamu?"},
+   opts:[{en:"Yes, it holds your keys",id:"Bisa, ia memegang kuncimu"},
+         {en:"No — it sees metadata, but your private key stays on your system",id:"Tidak — ia melihat metadata, tapi private key tetap di sistemmu"},
+         {en:"Only on weekends",id:"Hanya di akhir pekan"}],a:1}
+];
+
+let lang="en", mode="shielded", selected="sender";
+const $=id=>document.getElementById(id);
+const L=o=>typeof o==="string"?o:o[lang];
+
+function renderStatic(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{const v=T[lang][el.dataset.i18n];if(typeof v==="string")el.textContent=v;});
+  $("btn-en").classList.toggle("active",lang==="en");
+  $("btn-id").classList.toggle("active",lang==="id");
+}
+function renderModes(){
+  $("modes").innerHTML=Object.keys(MODES).map(m=>
+    `<button type="button" class="mode${m===mode?" active":""}" data-mode="${m}">
+       <b>${L(MODES[m].name)}</b><small>${L(MODES[m].desc)}</small></button>`).join("");
+  document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;renderModes();renderReceipt();});
+}
+function renderReceipt(){
+  $("receipt-meta").textContent=L(MODES[mode].meta);
+  const rows=MODES[mode].rows;
+  $("rows").innerHTML=Object.keys(rows).map(k=>
+    `<button type="button" class="row${k===selected?" sel":""}" data-row="${k}">
+       <span class="k">${L(rows[k].k)}</span>
+       <span class="v${rows[k].state==="hid"?" hidden-v":""}">${L(rows[k].v)}</span></button>`).join("");
+  document.querySelectorAll("[data-row]").forEach(b=>b.onclick=()=>{selected=b.dataset.row;renderReceipt();});
+  renderPanel();
+}
+function pill(state){return `<span class="pill ${state}">${T[lang][state]}</span>`;}
+function renderPanel(){
+  const r=MODES[mode].rows[selected];
+  $("panel").innerHTML=
+    `<h3>${L(r.k)} — ${T[lang].who}</h3><p class="why">${L(r.why)}</p>`+
+    [["pub",r.see.pub],["recv",r.see.recv],["svc",r.see.svc]]
+      .map(([who,st])=>`<div class="viewer"><span>${T[lang][who]}</span>${pill(st)}</div>`).join("");
+}
+function renderChecks(){
+  $("checks").innerHTML=CHECKS.map((c,i)=>
+    `<label class="check"><input type="checkbox" data-check="${i}">
+       <span><b>${L(c.t)}</b><small>${L(c.s)}</small></span></label>`).join("");
+  document.querySelectorAll("[data-check]").forEach(cb=>cb.onchange=updateChecks);
+  updateChecks();
+}
+function updateChecks(){
+  const done=document.querySelectorAll("[data-check]:checked").length;
+  $("bar").style.width=(done/CHECKS.length*100)+"%";
+  $("check-msg").textContent=done===CHECKS.length?T[lang].checkDone:T[lang].checkLeft(done);
+}
+let answered={},score=0;
+function renderQuiz(){
+  answered={};score=0;$("score").textContent="";
+  $("quiz").innerHTML=QUIZ.map((q,qi)=>
+    `<div class="quiz-q"><p>${qi+1}. ${L(q.q)}</p>`+
+    q.opts.map((o,oi)=>`<button type="button" class="opt" data-q="${qi}" data-o="${oi}">${L(o)}</button>`).join("")+
+    `</div>`).join("");
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const qi=+b.dataset.q,oi=+b.dataset.o;
+    if(qi in answered)return;
+    answered[qi]=oi;
+    const correct=oi===QUIZ[qi].a;
+    if(correct)score++;
+    document.querySelectorAll(`[data-q="${qi}"]`).forEach(x=>{
+      x.disabled=true;
+      if(+x.dataset.o===QUIZ[qi].a)x.classList.add("correct");
+      else if(x===b)x.classList.add("wrong");
+    });
+    if(Object.keys(answered).length===QUIZ.length)
+      $("score").textContent=T[lang].score(score,QUIZ.length);
+  });
+}
+function renderAll(){renderStatic();renderModes();renderReceipt();renderChecks();renderQuiz();}
+$("btn-en").onclick=()=>{lang="en";renderAll();};
+$("btn-id").onclick=()=>{lang="id";renderAll();};
+$("share").onclick=async()=>{
+  const text=T[lang].shareText(score);
+  try{
+    if(navigator.share){await navigator.share({title:"What Can They See?",text,url:location.href});}
+    else{await navigator.clipboard.writeText(text+" "+location.href);$("score").textContent=T[lang].copied;}
+  }catch(e){/* user cancelled share sheet */}
+};
+renderAll();
+</script>
+</body>
+</html>
